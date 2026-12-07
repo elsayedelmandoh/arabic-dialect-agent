@@ -24,6 +24,7 @@ A voice agent that speaks Egyptian Arabic, fully local and CPU-only: speech in w
   - [2. Create the Environment](#2-create-the-environment)
   - [3. The TTS Component](#3-the-tts-component)
   - [4. Usage](#4-usage)
+* [Testing](#testing)
 * [Project Structure](#project-structure)
 * [Contributing](#contributing)
 * [License](#license)
@@ -169,7 +170,7 @@ The turn that came out clean is [samples/05_favorite_film.wav](samples/05_favori
 * **Answered**: أنا مش بحب أفلام معينة، بس لو لازم أختار، هختار فيلم فيه قصة حلوة وممثلين شاطرين. إيه رأيك إنت؟
 * **Timings**: speech in 8.0 s for 4.92 s of audio, agent 56.9 s, speech out 2.84 s for 9.24 s of speech, 68.5 s for the whole turn. The model also fired a stray `calc("0")` call on the way, and the answer ignored it.
 
-The other five are next to it: `01_weekends.wav`, `02_music.wav`, `04_best_place.wav`, `06_daily_routine.wav` and `08_travel_abroad.wav`. `samples/manifest.json` records every clip's dataset transcript, what the ASR heard, the answer, the tool calls and the stage timings.
+The other five are next to it: `01_weekends.wav`, `02_music.wav`, `04_best_place.wav`, `06_daily_routine.wav` and `08_travel_abroad.wav`. `samples/manifest.json` records every clip's dataset transcript, what the ASR heard, the answer, the tool calls and the stage timings. The numbering has gaps because eight turns were recorded and two were dropped: in 03 and 07 the model leaked its English thinking into the answer slot, and the TTS read that aloud, so those clips were left out rather than published.
 
 **What the failures look like.** The ASR mishears English words inside Egyptian Arabic, and the agent then answers what it heard rather than what was said. The clearest case is the "weekends" question: "Okay و ف في ال weekends بتعملي ايه يوم اجازة؟" comes out of faster-whisper as "و في الوكانت تعمل ايه و يوم اجازة", and the agent answers the word it does not know instead of the question. That is `01_weekends.wav`, unchanged. The 7B model sometimes leaks its English thinking into the answer slot, and the TTS reads it aloud.
 
@@ -254,6 +255,20 @@ The notebooks are the recorded runs:
 * [notebooks/cpu_voice_measure.ipynb](notebooks/cpu_voice_measure.ipynb): the ASR, agent and TTS stages measured one at a time, then one full spoken turn on a real Egyptian recording.
 * [notebooks/karnak_baseline.ipynb](notebooks/karnak_baseline.ipynb): the same two commands against Karnak-6B on a T4.
 * [notebooks/cpu_speed_check.ipynb](notebooks/cpu_speed_check.ipynb): how fast the 7B GGUF generates on a CPU box before anything else was built on it.
+
+## Testing
+
+26 pytest tests run with no model, no GPU and nothing downloaded: the Jais prompt
+format, the tool parser, the three tools, the canned-answer retry, the rubric
+folding and the tool scoring. Install the dev extra and run them:
+
+```bash
+uv sync --extra dev
+uv run pytest
+```
+
+With plain pip, `pip install pytest` and then `pytest` from the repo root. CI runs
+the same suite on every push and pull request (`.github/workflows/tests.yml`).
 
 ## Project Structure
 ```
