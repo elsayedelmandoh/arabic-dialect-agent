@@ -21,6 +21,10 @@ SLUGS = {
     6: "02_music",
     9: "03_travel",
     11: "04_best_place",
+    48: "05_favorite_film",
+    35: "06_daily_routine",
+    277: "07_where_from",
+    321: "08_travel_abroad",
 }
 
 
