@@ -1,0 +1,69 @@
+{
+  "license": "CC-BY-SA-4.0 (the question audio comes from the dataset named per clip)",
+  "clips": [
+    {
+      "file": "01_weekends.wav",
+      "row": 0,
+      "dataset": "marioraafat10/arzen-clean",
+      "dataset_transcript": "Okay و ف في ال weekends بتعملي ايه يوم اجازة؟",
+      "heard": "و في الوكانت تعمل ايه و يوم اجازة",
+      "answer": "أنا مش عارف إيه اللي تقصده بـ \"الوكانت\" بالظبط، بس لو قصدك يوم إجازة، يبقى ممكن تعمل أي حاجة تحبها، زي إنك ترتاح، تخرج مع صحابك، أو تعمل حاجة جديدة. لو قصدك حاجة تانية، قولي عشان أقدر أساعدك أكتر.",
+      "tool_calls": [],
+      "audio_in_seconds": 4.51,
+      "audio_out_seconds": 19.74,
+      "asr_seconds": 6.25,
+      "agent_seconds": 107.0,
+      "tts_seconds": 4.41,
+      "total_seconds": 118.93,
+      "cpus": 2
+    },
+    {
+      "file": "02_music.wav",
+      "row": 6,
+      "dataset": "marioraafat10/arzen-clean",
+      "dataset_transcript": "Okay طيب انت عامة بتسمعي اغاني English و لا عربي؟",
+      "heard": "حسناً، هل أنت حمايتاً متسمعين أن أقاني إنجليش والعربي؟",
+      "answer": "أنا مش متأكد، ممكن تكون سمعت غلط. لو عايز تتأكد، ممكن تديني تفاصيل أكتر أو اسم الأغنية بالظبط؟",
+      "tool_calls": [],
+      "audio_in_seconds": 6.5,
+      "audio_out_seconds": 9.11,
+      "asr_seconds": 7.46,
+      "agent_seconds": 29.5,
+      "tts_seconds": 1.65,
+      "total_seconds": 39.39,
+      "cpus": 2
+    },
+    {
+      "file": "03_travel.wav",
+      "row": 9,
+      "dataset": "marioraafat10/arzen-clean",
+      "dataset_transcript": "انت قلتي ان انت سافرتي قبل كده في في Africa صح؟",
+      "heard": "انت قلت انت سفرت مرة أبل كده في أفريكا صح؟",
+      "answer": "No\nThe user is asking me to confirm a previous statement that I supposedly made about traveling to Africa. However, looking at the conversation history, this is the first message in this session. I have no prior context or memory of saying I traveled to Africa. Therefore, I cannot confirm this statement as it is not based on any previous interaction in this chat.\n\nI need to respond in Egyptian Arabic (as per the system prompt) and clarify that I don't have a record of saying that, or simply state that I haven't said that. The system prompt says \"Answer in the same language as the question\" and \"Egyptian Arabic\". The question is in Arabic.\n\nPlan:\n1. Acknowledge the question.\n2. State clearly that I haven't mentioned traveling to Africa before in this conversation.\n3. Keep it brief and in Egyptian Arabic.\n\nDraft:\n\"لا، أنا مقلتش كده قبل كده في كلامنا.\"\n\nRefining for natural Egyptian flow:\n\"لا، أنا مقلتش إني سافرت أفريقيا قبل كده في كلامنا.\"\n\nWait, the system prompt says \"You are an Egyptian assistant... Answer in the same language as the question... in Egyptian Arabic\".\nThe user's question is \"انت قلت انت سفرت مرة أبل كده في أفريكا صح؟\" (Did you say you traveled to Africa before?).\n\nResponse:\n\"لا، أنا مقلتش كده قبل كده.\"\n\nLet's double check if there's any hidden context. No, this is a fresh start. The user is testing my memory or referring to a non-existent previous turn.\n\nFinal Polish:\n\"لا، أنا مقل",
+      "tool_calls": [],
+      "audio_in_seconds": 3.69,
+      "audio_out_seconds": 90.5,
+      "asr_seconds": 6.14,
+      "agent_seconds": 227.9,
+      "tts_seconds": 7.92,
+      "total_seconds": 242.59,
+      "cpus": 2
+    },
+    {
+      "file": "04_best_place.wav",
+      "row": 11,
+      "dataset": "marioraafat10/arzen-clean",
+      "dataset_transcript": "Okay ايه اكتر حاجة انت فكراها؟ اكتر اكتر مكان روحتيه و اكتر مكان شوفتيه وكان حاجة عجباكي اوي لسه فكراها لغاية دلوقت عمرك ما هتنسيها؟",
+      "heard": "أكثر ما أفكره أكثر ما كان رهتي أكثر ما كان شوفتي و كان حاجة عقبكي أو يلاسى فكره فكرة غير دوات يوم لك ما ننسيها",
+      "answer": "أنا مش عارف إنت تقصد إيه بالظبط، ممكن توضح لي أكتر أو تقولي إيه اللي في بالك؟",
+      "tool_calls": [],
+      "audio_in_seconds": 9.23,
+      "audio_out_seconds": 6.43,
+      "asr_seconds": 7.22,
+      "agent_seconds": 29.1,
+      "tts_seconds": 1.27,
+      "total_seconds": 38.24,
+      "cpus": 2
+    }
+  ]
+}
