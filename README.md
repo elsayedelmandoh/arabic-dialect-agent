@@ -17,6 +17,7 @@ A voice agent that speaks Egyptian Arabic, fully local and CPU-only: speech in w
   - [Latency, honestly](#latency-honestly)
   - [Screenshots](#screenshots)
   - [Demo: one real run](#demo-one-real-run)
+  - [Hear it: the recorded turns](#hear-it-the-recorded-turns)
 * [Setup](#setup)
   - [0. Prerequisites](#0-prerequisites)
   - [1. Clone the Repository](#1-clone-the-repository)
@@ -156,6 +157,23 @@ A real agent turn on the CPU box, from `notebooks/cpu_agent_run.ipynb`: the ques
 5. It finishes with one full spoken turn timed end to end and writes the whole summary to `voice_run.json`.
 
 The stage-by-stage numbers that run produced are in the table above, and the run's own summary is committed at [`results/voice_turn_cpu.json`](results/voice_turn_cpu.json).
+
+### Hear it: the recorded turns
+
+Eight turns were recorded on a free Colab box with two CPU cores on 2026-12-07, and every clip in `samples/` is one of them, kept as it came out. Each clip is a full turn: the recorded question from `marioraafat10/arzen-clean`, a 0.4 s pause, then the answer the agent spoke. GitHub does not play audio inline, so a link opens or downloads the wav file.
+
+The turn that came out clean is [samples/05_favorite_film.wav](samples/05_favorite_film.wav), 14.6 s:
+
+* **Asked**, the dataset transcript: طيب أكتر فيلم بتحبيه؟
+* **Heard**, faster-whisper `small` on the CPU: أكثر فيلم بتحبي
+* **Answered**: أنا مش بحب أفلام معينة، بس لو لازم أختار، هختار فيلم فيه قصة حلوة وممثلين شاطرين. إيه رأيك إنت؟
+* **Timings**: speech in 8.0 s for 4.92 s of audio, agent 56.9 s, speech out 2.84 s for 9.24 s of speech, 68.5 s for the whole turn. The model also fired a stray `calc("0")` call on the way, and the answer ignored it.
+
+The other seven are next to it: `01_weekends.wav`, `02_music.wav`, `03_travel.wav`, `04_best_place.wav`, `06_daily_routine.wav`, `07_where_from.wav` and `08_travel_abroad.wav`. `samples/manifest.json` records every clip's dataset transcript, what the ASR heard, the answer, the tool calls and the stage timings.
+
+**What the failures look like.** The ASR mishears English words inside Egyptian Arabic, and the agent then answers what it heard rather than what was said. The clearest case is the "weekends" question: "Okay و ف في ال weekends بتعملي ايه يوم اجازة؟" comes out of faster-whisper as "و في الوكانت تعمل ايه و يوم اجازة", and the agent answers the word it does not know instead of the question. That is `01_weekends.wav`, unchanged. `03_travel.wav` and `07_where_from.wav` show the other failure: the 7B model sometimes leaves its English thinking in the answer slot, and the TTS reads the whole thing aloud.
+
+The clips carry CC-BY-SA-4.0 dataset audio next to this repo's own output, so the clips are CC-BY-SA-4.0 while the code stays MIT.
 
 ## Setup
 ### 0. Prerequisites
