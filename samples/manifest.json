@@ -64,6 +64,74 @@
       "tts_seconds": 1.27,
       "total_seconds": 38.24,
       "cpus": 2
+    },
+    {
+      "file": "06_daily_routine.wav",
+      "row": 35,
+      "dataset": "marioraafat10/arzen-clean",
+      "dataset_transcript": "طب ممكن تقوليلنا بتعملي إيه في يومك لما تصحي الصبح؟",
+      "heard": "حسنا مكتولنا بتعمل إذا يومك ماتسحسوب",
+      "answer": "أنا مش عارف بالظبط إيه اللي تقصده، ممكن توضحلي أكتر؟",
+      "tool_calls": [],
+      "audio_in_seconds": 5.06,
+      "audio_out_seconds": 4.75,
+      "asr_seconds": 6.32,
+      "agent_seconds": 81.6,
+      "tts_seconds": 0.97,
+      "total_seconds": 90.04,
+      "cpus": 2
+    },
+    {
+      "file": "05_favorite_film.wav",
+      "row": 48,
+      "dataset": "marioraafat10/arzen-clean",
+      "dataset_transcript": "طيب أكتر فيلم بتحبيه؟",
+      "heard": "أكثر فيلم بتحبي",
+      "answer": "أنا مش بحب أفلام معينة، بس لو لازم أختار، هختار فيلم فيه قصة حلوة وممثلين شاطرين. إيه رأيك إنت؟",
+      "tool_calls": [
+        "calc({'expression': '0'}) = 0"
+      ],
+      "audio_in_seconds": 4.92,
+      "audio_out_seconds": 9.24,
+      "asr_seconds": 8.0,
+      "agent_seconds": 56.9,
+      "tts_seconds": 2.84,
+      "total_seconds": 68.46,
+      "cpus": 2
+    },
+    {
+      "file": "07_where_from.wav",
+      "row": 277,
+      "dataset": "marioraafat10/arzen-clean",
+      "dataset_transcript": "طيب احنا مبدئيا ممكن تقولنا أنت منين؟",
+      "heard": "نعم. نحن ممكن أن تقلنا منين.",
+      "answer": "The user says: \"Yes. We can tell you where we are from.\" This is presumably a continuation of a prior conversation. The user is likely responding to a question about where they are from. The user says \"Yes. We can tell you where we are from.\" So they are offering to tell the assistant where they are from. The assistant should respond appropriately, perhaps asking for the location, or acknowledging and encouraging them to share. The user hasn't actually provided the location yet. So we need to respond in a way that invites them to share their location. The instruction says: \"If the question requires any of the tools... If the question does not require any tools, answer the user's request directly.\" So we don't need any tools. We just need to respond. The user says \"Yes. We can tell you where we are from.\" So we can respond: \"Great! Please let me know where you're from.\" Or \"Sure, I'd love to hear where you're from.\" That's it.\n\nWe must keep it short, maybe one or two sentences. The user is offering to tell us. So we can respond with a friendly prompt.\n\nThus answer: \"I'd love to hear! Where are you from?\" That's it.\n\nWe should not add extra fluff. So final answer: \"Great! Please tell me where you're from.\"\n\nYes.\n\nNow produce final.</ifm|think>حلو أوي! قولي أنت منين.",
+      "tool_calls": [],
+      "audio_in_seconds": 5.9,
+      "audio_out_seconds": 76.3,
+      "asr_seconds": 5.83,
+      "agent_seconds": 221.9,
+      "tts_seconds": 5.37,
+      "total_seconds": 233.8,
+      "cpus": 2
+    },
+    {
+      "file": "08_travel_abroad.wav",
+      "row": 321,
+      "dataset": "marioraafat10/arzen-clean",
+      "dataset_transcript": "طيب أنت سافرت برا مصر قبل كده؟",
+      "heard": "هل تتكلم عن مستخدمة برورة مستخدمة؟",
+      "answer": "مفيش عندي أي معلومة عن «برورة» في الدليل اللي معايا، فمش عارف أتكلم عنها إزاي.",
+      "tool_calls": [
+        "lookup_place({'name': 'برورة'}) = مفيش عندي أي معلومة عن «برورة». مش موجود في الدليل اللي معايا."
+      ],
+      "audio_in_seconds": 2.23,
+      "audio_out_seconds": 6.61,
+      "asr_seconds": 20.91,
+      "agent_seconds": 64.8,
+      "tts_seconds": 1.57,
+      "total_seconds": 88.05,
+      "cpus": 2
     }
   ]
 }
