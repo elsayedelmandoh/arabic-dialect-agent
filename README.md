@@ -88,7 +88,7 @@ The three tools in `agent/tools.py` are local and deterministic, so any transcri
 | `lookup_place` | Looks a place up in `data/places.json`, and says so when it is not there | `name` |
 
 ### Speech out, and its credits
-`voice/tts.py` imports the tiny-voca engine from its own repo and calls it as a component. Nothing is copied here: set `TINY_VOCA_REPO` to a clone of `arabic-tts-tiny-voca`, or keep the two repos side by side.
+`voice/tts.py` imports the tiny-voca engine from its own repo and calls it as a component. Nothing is copied here: set `TINY_VOCA_REPO` to a clone of `egyptian-tts-tiny-voca`, or keep the two repos side by side.
 
 * model: https://huggingface.co/oddadmix/tiny-voca-arabic-code-switching
 * dataset: https://huggingface.co/datasets/oddadmix/tiny-voca-arabic-code-switching-dataset
@@ -151,7 +151,7 @@ A real agent turn on the CPU box, from `notebooks/cpu_agent_run.ipynb`: the ques
 
 `notebooks/cpu_voice_measure.ipynb`, run on a free Colab box with two CPU cores on 2026-12-07, is the whole voice loop in one place:
 
-1. It installs the voice stack and clones this repo and the `arabic-tts-tiny-voca` component.
+1. It installs the voice stack and clones this repo and the `egyptian-tts-tiny-voca` component.
 2. It downloads the Jais-3-7B GGUF and fetches row 0 of the `train` split of `marioraafat10/arzen-clean`, a real Egyptian Arabic recording, then decodes it to 16 kHz mono.
 3. It loads the three components one at a time and prints what each load cost.
 4. It transcribes the clip three times, runs the agent on what it heard, and speaks the answer.
@@ -214,8 +214,8 @@ pip install -q llama-cpp-python --only-binary llama-cpp-python --extra-index-url
 
 The speech output lives in its own repo and is called, not copied:
 ```bash
-git clone https://github.com/elsayedelmandoh/arabic-tts-tiny-voca ../arabic-tts-tiny-voca
-export TINY_VOCA_REPO=../arabic-tts-tiny-voca
+git clone https://github.com/elsayedelmandoh/egyptian-tts-tiny-voca ../egyptian-tts-tiny-voca
+export TINY_VOCA_REPO=../egyptian-tts-tiny-voca
 ```
 
 ### 4. Usage
