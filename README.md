@@ -271,7 +271,7 @@ Contributions are welcome! If you'd like to improve this project, please follow 
 A new case needs a prompt, a category, a script and checks that a correct answer would pass: add it to `data/cases.jsonl` and run `pytest`. A new tool needs an entry in `TOOLS`, a line in the system prompt, and a case in `data/tool_cases.jsonl`.
 
 ## License
-No license file is included yet, so this repo's code is not licensed for reuse. Jais 3 and Karnak-6B keep their own licenses, and nothing here redistributes their weights. The TTS is Apache-2.0 and the recording is CC-BY-SA-4.0; both are credited above.
+MIT, copyright Elsayed Elmandoh 2026. The full text is in [LICENSE](LICENSE). Jais 3 and Karnak-6B keep their own licenses, and nothing here redistributes their weights. The TTS is Apache-2.0 and the recording is CC-BY-SA-4.0; both are credited above.
 
 ## Author
 Developed by
