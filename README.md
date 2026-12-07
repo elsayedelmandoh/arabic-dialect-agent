@@ -1,19 +1,28 @@
-# Egyptian Dialect Eval
+# Arabic Dialect Agent
 
-Twenty Egyptian Arabic prompts in Arabic script and Arabizi, scored the same way across Karnak-6B, Nile-Chat-4B and Fattah-2.5B, on one free Colab T4.
+A voice agent that speaks Egyptian Arabic, fully local and CPU-only: speech in with faster-whisper, a Jais-3-7B agent loop with three tools, speech out through the tiny-voca TTS. Twenty Egyptian prompts scored by a deterministic rubric, a four-case tool-use check, and one measured spoken turn from a real recording.
 
 
 ## Table of Contents
 * [Overview](#overview)
-  - [Why these three models](#why-these-three-models)
+  - [What one turn looks like](#what-one-turn-looks-like)
   - [Results](#results)
-  - [Generation on the T4](#generation-on-the-t4)
+  - [Latency, honestly](#latency-honestly)
+* [The Two Brains](#the-two-brains)
+* [The Voice Pipeline](#the-voice-pipeline)
+  - [Speech in](#speech-in)
+  - [The agent loop and its tools](#the-agent-loop-and-its-tools)
+  - [Speech out, and its credits](#speech-out-and-its-credits)
+* [Measured Numbers](#measured-numbers)
+  - [The twenty cases](#the-twenty-cases)
+  - [Tool use](#tool-use)
+  - [One spoken turn, stage by stage](#one-spoken-turn-stage-by-stage)
 * [Key Features](#key-features)
 * [Setup](#setup)
   - [0. Prerequisites](#0-prerequisites)
   - [1. Clone the Repository](#1-clone-the-repository)
   - [2. Create the Environment](#2-create-the-environment)
-  - [3. Environment Variables](#3-environment-variables)
+  - [3. The TTS Component](#3-the-tts-component)
   - [4. Usage](#4-usage)
 * [Project Structure](#project-structure)
 * [Contributing](#contributing)
@@ -23,110 +32,215 @@ Twenty Egyptian Arabic prompts in Arabic script and Arabizi, scored the same way
 
 
 ## Overview
-* **Problem:** an Arabic model that answers in fluent MSA can still miss what an Egyptian actually said. Proverb, slang, an Arabizi message written in Latin letters, a five-word WhatsApp apology, a restaurant that may not exist: these are the everyday cases that decide whether a model is usable in Egypt, and they are invisible in MSA benchmarks.
-* **Goal:** a small benchmark you can run yourself, for free, on the hardware Colab gives you, that separates models on Egyptian dialect instead of standard Arabic.
-* **Solution:** twenty prompts across six categories, every answer scored by a deterministic rubric (no judge model, no seed), run greedily with the same settings for every model. Scores, per-category scores and the full answer text are written to one JSON file.
-* **Results:** on the T4 run recorded below, Karnak-6B leads overall with TBD, ahead of Nile-Chat-4B at TBD and Fattah-2.5B at TBD. The gap is widest on TBD.
+* **Problem:** an Arabic model that answers in fluent MSA can still miss what an Egyptian actually said. Proverb, slang, an Arabizi message written in Latin letters, a question that needs a calculator or a place lookup: these are the everyday cases that decide whether a model is usable in Egypt, and they are invisible in MSA benchmarks. A voice assistant makes it harder again, because the model has to hold a dialect conversation on top of hearing and speaking it.
+* **Goal:** one small agent you can run yourself, with no API key and no cloud, that hears an Egyptian Arabic question, decides whether it needs a tool, and answers out loud in dialect.
+* **Solution:** faster-whisper `small` on the CPU turns the recording into text. An agent loop hands that text to a 7B Jais 3 model with three local tools (calculator, clock, place lookup) and lets it call one before answering. The tiny-voca TTS reads the answer back. Every stage is timed on its own, and the same twenty Egyptian cases plus a tool-use check run against two brains behind the same interface, Jais-3-7B on the CPU and Karnak-6B on a T4.
+* **Results:** {{RESULTS_HEADLINE}} The full stage-by-stage numbers are in [Measured Numbers](#measured-numbers).
 
-### Why these three models
+### What one turn looks like
 
-| Model | Hugging Face | Parameters | License | Where it comes from |
+```
+real Egyptian audio  ->  faster-whisper small (CPU, int8)  ->  text
+text                 ->  Jais 3 agent loop, up to 3 tool steps  ->  answer text
+answer text          ->  tiny-voca TTS (CPU)  ->  spoken answer
+```
+
+The tools are the calculator, the clock and a local place file. A tool result goes back into the same conversation, and the model answers from it in two lines. When a tool says it found nothing, the prompt tells the model to say it does not know instead of inventing an answer.
+
+### Latency, honestly
+
+{{LATENCY_LINE}}
+
+## The Two Brains
+
+The loop does not care which model answers. It needs one method, `reply(messages, max_tokens)`, and the rest of the agent is unchanged, so the same twenty cases and the same tool check run against both models with the same prompts and the same rubric.
+
+| Brain | Hugging Face | Parameters | Runs on | Why it is here |
 | --- | --- | --- | --- | --- |
-| Karnak-6B | `Applied-Innovation-Center/Karnak-6B-v1.0` | 5.94B | Apache 2.0 | MCIT Applied Innovation Center, Egypt: Qwen3-4B-Instruct-2507 depth-extended and retrained for Arabic |
-| Nile-Chat-4B | `MBZUAI-Paris/Nile-Chat-4B` | 3.88B | Gemma | MBZUAI France Lab: Gemma-3-4B instruction-tuned on Egyptian dialect, both scripts |
-| Fattah-2.5B | `belal212/Fattah-2.5B-preview` | 2.64B | Apache 2.0 | Independent release: Qwen3-1.7B-Base depth-up scaled and trained on Egyptian data |
+| Jais-3-7B | `IFM/Jais-3-7B-GGUF` (Q4_K_M) | 7B | CPU, llama.cpp | The default brain: a 7B model that fits a free CPU box and holds Egyptian dialect |
+| Karnak-6B | `Applied-Innovation-Center/Karnak-6B-v1.0` | 5.94B | T4 GPU, transformers, 4-bit | The Egyptian national model, kept as the documented alternative |
 
-Karnak is the model under test: an Egyptian national model released by a government centre, which is why it is the one this repo is built around. Nile-Chat and Fattah are the comparison points, one trained for exactly this job and one small and cheap. Details and prompt formats: [docs/models.md](docs/models.md).
+{{BRAIN_CHOICE}}
 
-### Results
+Both brains use greedy decoding, `max_new_tokens=320` per step, and the same system prompt. Jais runs with its thinking block closed up front (`--no-think`): the renderer opens the assistant turn with Jais's thinking marker and closes it again, so the model answers instead of reasoning. Left open, even at `reasoning_effort=low` the 7B model spent all 320 tokens on English analysis and never reached an answer, which took 166 seconds for one case and returned no dialect reply. The switch is in `agent/prompt.py` and the flag is on every entry point.
 
-TBD_TABLE
+## The Voice Pipeline
 
-TBD_RESULTS_NOTE
+### Speech in
 
-### Generation on the T4
+`voice/asr.py` wraps faster-whisper `small` on the CPU with `compute_type="int8"` and `beam_size=1`. The model loads once and is reused for every turn. `transcribe` returns the text plus what it cost: seconds, the audio duration, and the real-time factor.
 
-TBD_TIMING
+### The agent loop and its tools
 
-TBD_TIMING_NOTE
+`agent/loop.py` runs one turn: system prompt, question, then up to three tool steps. The tool contract is plain text, so it works with any model that can follow an instruction:
 
+```json
+<tool>{"name": "calc", "arguments": {"expression": "35-12"}}</tool>
+```
+
+After each tool result the model is asked to answer the original question in two lines. If the step budget runs out while the model still wants a tool, it gets one more turn with tools switched off, so a turn always ends in an answer. `parse_tool_call` accepts the call with or without the tags, because models drop them.
+
+The three tools in `agent/tools.py` are local and deterministic, so any transcript in this README can be reproduced from the repo alone:
+
+| Tool | What it does | Argument |
+| --- | --- | --- |
+| `calc` | Evaluates an arithmetic expression, including Arabic-Indic digits | `expression` |
+| `now` | Current date and time in Cairo | none |
+| `lookup_place` | Looks a place up in `data/places.json`, and says so when it is not there | `name` |
+
+### Speech out, and its credits
+
+`voice/tts.py` imports the tiny-voca engine from its own repo and calls it as a component. Nothing is copied here: set `TINY_VOCA_REPO` to a clone of `arabic-tts-tiny-voca`, or keep the two repos side by side.
+
+* model: https://huggingface.co/oddadmix/tiny-voca-arabic-code-switching
+* dataset: https://huggingface.co/datasets/oddadmix/tiny-voca-arabic-code-switching-dataset
+* demo space: https://huggingface.co/spaces/oddadmix/tiny-voca-arabic-code-switching
+* author: Ahmed Wasfy (oddadmix), post: https://ae.linkedin.com/posts/ahmedwasfy_arabicai-tts-speechsynthesis-activity-7534248754854506496-fdWi
+
+The TTS is Apache-2.0, 4.54M parameters, 24 kHz output. Credit for the model, the dataset and the demo goes to Ahmed Wasfy.
+
+The recording used for the spoken turn is row 0 of the `train` split of [marioraafat10/arzen-clean](https://huggingface.co/datasets/marioraafat10/arzen-clean), a real human Egyptian Arabic clip under CC-BY-SA-4.0. The notebook fetches it at run time and does not redistribute it. Its transcript is "Okay و ف في ال weekends بتعملي ايه يوم اجازة؟", 4.51 seconds long.
+
+## Measured Numbers
+
+Everything below was measured, not estimated. The agent numbers come from `notebooks/cpu_agent_run.ipynb` (Jais, CPU) and `notebooks/karnak_baseline.ipynb` (Karnak, T4), the voice numbers from `notebooks/cpu_voice_run.ipynb`. Every run writes its own JSON next to its output.
+
+### The twenty cases
+
+Twenty prompts across six categories: dialect, Arabizi, instruction, culture, register and honesty. Every answer is scored by a deterministic rubric, a set of string checks over folded Arabic, so no judge model and no seed are involved. The score is the share of checks the final answer passes.
+
+| Brain | Overall | Dialect | Arabizi | Instruction | Culture | Register | Honesty | Seconds per case | Tokens/s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+{{AGENT_TABLE}}
+
+{{AGENT_NOTE}}
+
+### Tool use
+
+Four questions that cannot be answered without a tool: a sum, today's date, a place that is in the file, and a place that is not. Three checks per case, twelve in total: did it call the right tool, with an argument that names the right thing, and did the answer use the result.
+
+| Brain | Checks passed | Tool called | Argument right | Answer used the result |
+| --- | --- | --- | --- | --- |
+{{TOOL_TABLE}}
+
+### One spoken turn, stage by stage
+
+{{VOICE_STAGE_TABLE}}
+
+{{VOICE_TURN}}
 
 ## Key Features
-* **Twenty real Egyptian prompts:** proverbs, slang, Arabizi in Latin script, format and length constraints given in dialect, local knowledge, register shifts and one case where the right answer is "I don't know" (`data/cases.jsonl`).
-* **Deterministic scoring:** every check is a string test over folded Arabic, so the same answers always produce the same score (`eval/score.py`). No judge model, no API key, nothing to pay for.
-* **Auditable:** the full text of every answer is saved next to its score in the run output, so a check that looks wrong can be read and fixed.
-* **Same settings for every model:** greedy decoding, one turn, no tools, `max_new_tokens` fixed at 200.
-* **Runs on a free T4:** 4-bit loading, one model at a time, about 25 GB of downloads for all three.
-* **Tests without a GPU:** 17 pytest tests cover folding, every check type, the case file and the scoring pipeline; `--stub` runs the whole pipeline with no model loaded.
-
+* **Voice in and out, all local:** faster-whisper for speech, tiny-voca for speech, no API key, no network at inference time. The only download is the model weights.
+* **Two brains, one interface:** Jais-3-7B on the CPU and Karnak-6B on a T4 run the same loop, the same twenty cases and the same tool check.
+* **Tools with a plain-text contract:** calculator, clock and a local place lookup, so the agent can do arithmetic and admit when it does not know a place instead of inventing one.
+* **Deterministic scoring:** every check is a string test over folded Arabic, and the full text of every answer is saved next to its score, so a check that looks wrong can be read and fixed.
+* **Every stage timed:** seconds per case, tokens per second, ASR real-time factor, TTS real-time factor, and the end-to-end time of one spoken turn.
+* **Tests without a model:** 22 pytest tests cover the prompt format, the tool parser, the tool scoring, the folding and the rubric, so the pipeline can be checked with nothing downloaded.
 
 ## Setup
 
-0. Prerequisites
+### 0. Prerequisites
+
 Before running this project, ensure you have the following installed:
 * [Git](https://git-scm.com/)
-* [uv](https://docs.astral.sh/uv/)
 * Python 3.10 or newer
-* A GPU with 8 GB or more, or a free Colab T4. About 30 GB of disk for the three models.
+* `ffmpeg` on the PATH for the audio in the notebooks
+* [uv](https://docs.astral.sh/uv/) (or plain `pip`)
 
-1. Clone the Repository
+**Requirements:** the voice pipeline and the default Jais brain run on a CPU with {{CPUS}} cores and 12 GB of RAM: the GGUF is 5.59 GB and the quantized weights stay in memory. The Karnak brain needs a GPU with 8 GB or more, which is what a free Colab T4 gives you. Disk: about 6 GB for the Jais GGUF, about 6 GB for the Karnak weights, and 500 MB for the Whisper and TTS models.
+
+### 1. Clone the Repository
 ```bash
-git clone https://github.com/elsayedelmandoh/egyptian-dialect-eval
-cd egyptian-dialect-eval
+git clone https://github.com/elsayedelmandoh/arabic-dialect-agent
+cd arabic-dialect-agent
 ```
 
-2. Create the Environment
+### 2. Create the Environment
 ```bash
-uv sync
+uv sync --extra voice
 ```
-Without uv: `pip install -r requirements.txt`.
-
-3. Environment Variables
-No API keys. The two optional variables only control where the weights are cached and how the tokenizer uses threads:
+Without uv:
 ```bash
-cp .env.example .env
+pip install -r requirements.txt -r requirements-voice.txt
 ```
-
-4. Usage
-
-The shortest path is the Colab notebook: open [notebooks/egyptian_dialect_eval_t4.ipynb](notebooks/egyptian_dialect_eval_t4.ipynb) in Colab, pick `Runtime > Change runtime type > T4 GPU`, then `Run all`.
-
-From a terminal on any GPU machine:
+For the Karnak brain on a GPU box, add the baseline line:
 ```bash
-python -m eval.run --models karnak,nile,fattah --out results/t4.json
+pip install -r requirements-baseline.txt
 ```
+On a CPU-only Colab box, force the prebuilt llama.cpp wheel instead of compiling it:
 ```bash
-# one model, first five cases, answers printed for the first two
-python -m eval.run --models karnak --limit 5 --samples 2
-```
-```bash
-# check the scoring pipeline without loading a model
-python -m eval.run --stub --models karnak
-```
-```bash
-# tests
-uv run pytest
+pip install -q llama-cpp-python --only-binary llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
 ```
 
-Flags: `--models` picks any of `karnak,nile,fattah`; `--limit` shortens the case list; `--max-new-tokens` (default 200); `--no-4bit` loads in float16; `--out` writes the full results JSON; `--summary-json` prints the scores as one JSON line; `--samples N` prints the full answer for the first N cases.
+### 3. The TTS Component
 
-A full three-model run on a T4 takes TBD_MINUTES minutes, most of it downloading and loading weights.
+The speech output lives in its own repo and is called, not copied:
+```bash
+git clone https://github.com/elsayedelmandoh/arabic-tts-tiny-voca ../arabic-tts-tiny-voca
+export TINY_VOCA_REPO=../arabic-tts-tiny-voca
+```
+
+### 4. Usage
+
+Download the Jais GGUF once (about 5.6 GB):
+```bash
+mkdir -p models && curl -L -o models/Jais-3-7B-Q4_K_M.gguf \
+  https://huggingface.co/IFM/Jais-3-7B-GGUF/resolve/main/Jais-3-7B-Q4_K_M.gguf
+```
+
+Ask one question in the terminal:
+```bash
+python -m agent.chat --brain jais --model models/Jais-3-7B-Q4_K_M.gguf "معايا ٣٥ جنيه وصرفت ١٢ جنيه، فاضل معايا كام؟"
+```
+
+Run the twenty cases and the tool check:
+```bash
+python -m agent.run --brain jais --model models/Jais-3-7B-Q4_K_M.gguf --summary-json --out jais_agent.json
+python -m agent.toolcheck --brain jais --model models/Jais-3-7B-Q4_K_M.gguf --json --out jais_toolcheck.json
+```
+
+The other brain, on a GPU box:
+```bash
+python -m agent.run --brain karnak --summary-json --out karnak_agent.json
+python -m agent.toolcheck --brain karnak --json --out karnak_toolcheck.json
+```
+
+One spoken turn, audio in and audio out:
+```bash
+python -m voice.demo --wav question.wav --out answer.wav
+```
+
+Flags: `--brain jais|karnak` picks the model, `--model` is the GGUF path for Jais, `--no-think` closes the Jais thinking block so the answer gets the whole token budget, `--effort low|medium|high` sets the thinking marker when it is left open, `--max-tokens` (default 320), `--limit` shortens the case list, `--out` writes the full run JSON, `--summary-json` prints the summary as one line.
+
+The notebooks are the recorded runs:
+* [notebooks/cpu_agent_run.ipynb](notebooks/cpu_agent_run.ipynb): the twenty cases and the tool check on a CPU box with Jais.
+* [notebooks/cpu_voice_run.ipynb](notebooks/cpu_voice_run.ipynb): the ASR, agent and TTS stages measured one at a time, then one full spoken turn on a real Egyptian recording.
+* [notebooks/karnak_baseline.ipynb](notebooks/karnak_baseline.ipynb): the same two commands against Karnak-6B on a T4.
+* [notebooks/cpu_speed_check.ipynb](notebooks/cpu_speed_check.ipynb): how fast the 7B GGUF generates on a CPU box before anything else was built on it.
 
 
 ## Project Structure
 ```
-data/cases.jsonl   the twenty cases and their rubric checks
-eval/score.py      folding and the check types
-eval/cases.py      case loading and validation
-eval/models.py     the three model ids, the loader and the greedy answer call
-eval/run.py        the CLI: run, score, print the tables, write the JSON
-notebooks/         the Colab notebook that runs everything on a T4
-tests/             pytest tests for folding, checks, cases and the pipeline
-docs/              benchmark design, model notes, and how to run a run
-results/           results of the recorded run
+agent/brains.py      the two brains behind one reply() interface, and build_brain()
+agent/prompt.py      the Jais 3 chat format, the system prompt, the thinking split
+agent/loop.py        one agent turn: question, tool calls, dialect answer
+agent/tools.py       calc, now and lookup_place, all local
+agent/run.py         the twenty cases, scored with the shared rubric
+agent/toolcheck.py   the four-case tool-use check
+agent/chat.py        one question from the command line
+voice/asr.py         faster-whisper small on the CPU, timed
+voice/tts.py         the tiny-voca component, imported from its own repo
+voice/turn.py        one spoken turn, every stage timed
+voice/demo.py        the spoken-turn CLI
+eval/score.py        folding and the rubric check types
+eval/tool_score.py   the three tool-use checks
+eval/cases.py        case loading and validation
+data/cases.jsonl     the twenty cases and their checks
+data/tool_cases.jsonl  the four tool-use cases
+data/places.json     the local place file behind lookup_place
+notebooks/           the four recorded runs
+tests/               pytest tests for the prompt, the loop, the tools and the rubric
 ```
-
-How the rubric works, case by case, and what it does not measure: [docs/benchmark.md](docs/benchmark.md).
 
 
 ## Contributing
@@ -137,7 +251,7 @@ Contributions are welcome! If you'd like to improve this project, please follow 
 4. Push to your fork (git push origin feature/my-new-feature)
 5. Open a pull request.
 
-A new case needs a prompt, a category, a script and checks that a correct answer would pass: add it to `data/cases.jsonl` and run `uv run pytest`.
+A new case needs a prompt, a category, a script and checks that a correct answer would pass: add it to `data/cases.jsonl` and run `pytest`. A new tool needs an entry in `TOOLS`, a line in the system prompt, and a case in `data/tool_cases.jsonl`.
 
 
 ## Author
@@ -149,9 +263,9 @@ developed by
 
 ## License
 
-No license file is included yet, so the harness code is not licensed for reuse. The three models keep their own licenses: Karnak-6B and Fattah-2.5B are Apache 2.0, Nile-Chat-4B is under the Gemma license, and nothing here redistributes their weights.
+No license file is included yet, so this repo's code is not licensed for reuse. Jais 3 and Karnak-6B keep their own licenses, and nothing here redistributes their weights. The TTS is Apache-2.0 and the recording is CC-BY-SA-4.0; both are credited above.
 
 
 ## Status
 
-The harness, the twenty cases and the scoring are finished and covered by 17 tests. The recorded run in this README was produced on a free Colab T4 with 4-bit loading, greedy decoding and `max_new_tokens=200`, one model at a time, and its per-case answers and scores are in `results/t4.json`. Re-running the notebook reproduces the scores on any T4.
+The agent, the two brains, the voice layer, the twenty cases and the tool check are built and covered by 22 tests. The numbers in this README were produced on a free Colab CPU runtime for Jais and a free Colab T4 for Karnak, with greedy decoding and `max_new_tokens=320`, one model at a time. Re-running the notebooks reproduces them.

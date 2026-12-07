@@ -24,6 +24,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--repo", default="Applied-Innovation-Center/Karnak-6B-v1.0", help="HF repo for --brain karnak")
     parser.add_argument("--max-tokens", type=int, default=320)
     parser.add_argument("--effort", default="low", choices=("low", "medium", "high"))
+    parser.add_argument("--no-think", action="store_true", help="skip the Jais thinking block and answer straight away")
     parser.add_argument("--out", default="", help="write the full result JSON here")
     parser.add_argument("--json", action="store_true", help="print the result as one JSON line")
     args = parser.parse_args(argv)
@@ -31,7 +32,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.brain == "jais":
         if not args.model:
             parser.error("--model is required for --brain jais")
-        brain = build_brain("jais", model=args.model, effort=args.effort)
+        brain = build_brain("jais", model=args.model, effort=args.effort, think=not args.no_think)
     else:
         brain = build_brain("karnak", repo=args.repo)
 

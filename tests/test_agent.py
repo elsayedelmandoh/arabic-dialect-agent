@@ -110,3 +110,14 @@ def test_tool_summary_counts_per_check():
     summary = summarize_tool(rows)
     assert summary["percent"] == 66.7
     assert summary["per_check"]["tool_called"] == 1
+
+
+def test_render_without_thinking_closes_the_block_up_front():
+    messages = [{"role": "system", "content": "s"}, {"role": "user", "content": "q"}]
+    prompt = render(messages, effort="low", think=False)
+    assert prompt.endswith(IM_START + "assistant\n<ifm|think_faster></ifm|think_faster>\n")
+    assert "<ifm|think_faster>\n" not in prompt
+
+    thinking, answer = split_thinking("</ifm|think_faster>\nفاضل 23 جنيه", effort="low", think=False)
+    assert thinking == ""
+    assert answer == "فاضل 23 جنيه"

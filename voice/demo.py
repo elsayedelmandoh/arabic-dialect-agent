@@ -30,6 +30,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", default="answer.wav", help="where to write the spoken answer")
     parser.add_argument("--asr-model", default="small", help="faster-whisper size: tiny, base, small, medium")
     parser.add_argument("--voice", default="arcs_male")
+    parser.add_argument("--no-think", action="store_true", help="skip the Jais thinking block and answer straight away")
     parser.add_argument("--tts-repo", default=os.environ.get("TINY_VOCA_REPO", "../arabic-tts-tiny-voca"))
     parser.add_argument("--threads", type=int, default=0)
     parser.add_argument("--json", action="store_true")
@@ -43,7 +44,11 @@ def main(argv: list[str] | None = None) -> int:
     threads = args.threads or os.cpu_count() or 2
     tts = TinyVocaTTS(repo=args.tts_repo, voice=args.voice, threads=threads)
     asr = WhisperASR(model_size=args.asr_model, threads=threads)
-    brain = build_brain("jais", model=args.model) if args.brain == "jais" else build_brain("karnak", repo=args.repo)
+    brain = (
+        build_brain("jais", model=args.model, think=not args.no_think)
+        if args.brain == "jais"
+        else build_brain("karnak", repo=args.repo)
+    )
 
     wav_in = args.wav
     question_tts = None

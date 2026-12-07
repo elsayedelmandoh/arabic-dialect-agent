@@ -18,6 +18,8 @@ THINK_OPEN = {
     "low": "<ifm|think_faster>",
 }
 
+THINK_CLOSE = {name: marker.replace("<", "</", 1) for name, marker in THINK_OPEN.items()}
+
 SYSTEM = """انت مساعد مصري بيتكلم عامية مصرية. بترد على قد السؤال، بالعامية، من غير فصحى ولا كلام زيادة.
 
 عندك تلات أدوات، وممنوع تختلق نتيجة من دماغك:
@@ -33,10 +35,16 @@ SYSTEM = """انت مساعد مصري بيتكلم عامية مصرية. بت�
 لو حد سألك عن حاجة مش متأكد منها، قول إنك مش متأكد."""
 
 
-def render(messages: list[dict], effort: str = "low", add_generation_prompt: bool = True) -> str:
-    """Render a message list into the Jais 3 chat format."""
+def render(messages: list[dict], effort: str = "low", add_generation_prompt: bool = True, think: bool = True) -> str:
+    """Render a message list into the Jais 3 chat format.
+
+    With `think=False` the assistant turn opens with the thinking marker and
+    closes it in the same breath, so the model has nothing to think in and
+    answers straight away. A voice turn cannot wait for a page of analysis.
+    """
     if effort not in THINK_OPEN:
         raise ValueError(f"unknown reasoning_effort: {effort}")
+    head = THINK_OPEN[effort] + "\n" if think else THINK_OPEN[effort] + THINK_CLOSE[effort] + "\n"
     parts = []
     for index, message in enumerate(messages):
         role = message["role"]
@@ -48,24 +56,31 @@ def render(messages: list[dict], effort: str = "low", add_generation_prompt: boo
         if role == "user":
             parts.append(f"{IM_START}user\n{content}{IM_END}")
         elif role == "assistant":
-            think = message.get("think", "")
-            marker = THINK_OPEN[effort]
-            close = marker.replace("<", "</", 1)
-            parts.append(f"{IM_START}assistant\n{marker}\n{think}{close}{content}{IM_END}")
+            if think:
+                think_text = message.get("think", "")
+                body = f"{THINK_OPEN[effort]}\n{think_text}{THINK_CLOSE[effort]}{content}"
+            else:
+                body = content
+            parts.append(f"{IM_START}assistant\n{body}{IM_END}")
         else:
             raise ValueError(f"unsupported role: {role}")
     prompt = "".join(parts)
     if add_generation_prompt:
-        marker = THINK_OPEN[effort]
-        prompt += f"{IM_START}assistant\n{marker}\n"
+        prompt += f"{IM_START}assistant\n{head}"
     return prompt
 
 
-def split_thinking(text: str, effort: str = "low") -> tuple[str, str]:
+def split_thinking(text: str, effort: str = "low", think: bool = True) -> tuple[str, str]:
     """Split a generated assistant turn into (thinking, answer)."""
+    if not think:
+        cleaned = text.strip()
+        close = THINK_CLOSE[effort]
+        if cleaned.startswith(close):
+            cleaned = cleaned[len(close):].strip()
+        return "", cleaned
     marker = THINK_OPEN[effort]
-    close = marker.replace("<", "</", 1)
+    close = THINK_CLOSE[effort]
     if close in text:
-        think, _, answer = text.partition(close)
-        return think.strip(), answer.strip()
+        think_text, _, answer = text.partition(close)
+        return think_text.strip(), answer.strip()
     return "", text.strip()

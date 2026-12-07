@@ -31,7 +31,7 @@ class JaisBrain:
     name = "jais"
     label = "Jais-3-7B (Q4_K_M, llama.cpp)"
 
-    def __init__(self, model_path: str, n_ctx: int = 4096, threads: int = 0, effort: str = "low"):
+    def __init__(self, model_path: str, n_ctx: int = 4096, threads: int = 0, effort: str = "low", think: bool = True):
         from llama_cpp import Llama
 
         from agent.prompt import THINK_OPEN
@@ -39,6 +39,7 @@ class JaisBrain:
         if effort not in THINK_OPEN:
             raise ValueError(f"unknown reasoning_effort: {effort}")
         self.effort = effort
+        self.think = think
         self.threads = threads or os.cpu_count() or 2
         started = time.time()
         self.llm = Llama(model_path=model_path, n_ctx=n_ctx, n_threads=self.threads, verbose=False)
@@ -47,12 +48,12 @@ class JaisBrain:
     def reply(self, messages: list[dict], max_tokens: int = 320) -> Reply:
         from agent.prompt import IM_END, render, split_thinking
 
-        prompt = render(messages, effort=self.effort)
+        prompt = render(messages, effort=self.effort, think=self.think)
         started = time.time()
         out = self.llm(prompt, max_tokens=max_tokens, stop=[IM_END], temperature=0.0, echo=False)
         seconds = round(time.time() - started, 2)
-        think, answer = split_thinking(out["choices"][0]["text"], self.effort)
-        return Reply(text=answer, tokens=int(out["usage"]["completion_tokens"]), seconds=seconds, thinking=think)
+        thinking, answer = split_thinking(out["choices"][0]["text"], self.effort, self.think)
+        return Reply(text=answer, tokens=int(out["usage"]["completion_tokens"]), seconds=seconds, thinking=thinking)
 
 
 class KarnakBrain:

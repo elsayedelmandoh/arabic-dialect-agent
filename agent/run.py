@@ -56,6 +56,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--limit", type=int, default=0, help="run only the first N cases")
     parser.add_argument("--max-tokens", type=int, default=320)
     parser.add_argument("--effort", default="low", choices=("low", "medium", "high"), help="Jais reasoning effort")
+    parser.add_argument("--no-think", action="store_true", help="skip the Jais thinking block and answer straight away")
     parser.add_argument("--out", default="", help="write the full run JSON here")
     parser.add_argument("--summary-json", action="store_true", help="print the summary as one JSON line")
     args = parser.parse_args(argv)
@@ -68,7 +69,7 @@ def main(argv: list[str] | None = None) -> int:
         cases = cases[: args.limit]
 
     if args.brain == "jais":
-        brain = build_brain("jais", model=args.model, effort=args.effort)
+        brain = build_brain("jais", model=args.model, effort=args.effort, think=not args.no_think)
     else:
         brain = build_brain("karnak", repo=args.repo)
     print(f"brain: {brain.label} (load {brain.load_seconds}s)", flush=True)
@@ -116,6 +117,7 @@ def main(argv: list[str] | None = None) -> int:
             "decoding": "greedy",
             "max_new_tokens": args.max_tokens,
             "reasoning_effort": args.effort if args.brain == "jais" else "",
+            "thinking": (not args.no_think) if args.brain == "jais" else False,
             "load_seconds": brain.load_seconds,
             "python": platform.python_version(),
             "tools": sorted(TOOLS),
