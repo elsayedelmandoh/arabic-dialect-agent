@@ -1,5 +1,5 @@
 [project]
-name = "arabic-dialect-agent"
+name = "egyptian-dialect-agent"
 version = "0.1.0"
 description = "A voice agent that speaks Egyptian Arabic, local and CPU-only: faster-whisper in, Jais-3-7B or Karnak-6B with tools, tiny-voca out"
 requires-python = ">=3.10"
