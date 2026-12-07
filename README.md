@@ -32,7 +32,7 @@ A voice agent that speaks Egyptian Arabic, fully local and CPU-only: speech in w
 * **Problem:** an Arabic model that answers in fluent MSA can still miss what an Egyptian actually said. Proverb, slang, an Arabizi message written in Latin letters, a question that needs a calculator or a place lookup: these are the everyday cases that decide whether a model is usable in Egypt, and they are invisible in MSA benchmarks. A voice assistant makes it harder again, because the model has to hold a dialect conversation on top of hearing and speaking it.
 * **Goal:** one small agent you can run yourself, with no API key and no cloud, that hears an Egyptian Arabic question, decides whether it needs a tool, and answers out loud in dialect.
 * **Solution:** faster-whisper `small` on the CPU turns the recording into text. An agent loop hands that text to a 7B Jais 3 model with three local tools (calculator, clock, place lookup) and lets it call one before answering. The tiny-voca TTS reads the answer back. Every stage is timed on its own, and the same twenty Egyptian cases plus a tool-use check run against two brains behind the same interface, Jais-3-7B on the CPU and Karnak-6B on a T4.
-* **Results:** On a 2 vCPU Colab box with no GPU, Jais-3-7B scores 59.2% across the twenty Egyptian cases and passes 9 of 12 tool checks, and one spoken turn that carries a real answer costs about 137 seconds: 7.7 s to hear the question, 122 s to answer it, 6.8 s to say the answer. The full stage-by-stage numbers are in [Results](#results).
+* **Results:** On a 2 vCPU Colab box with no GPU, Jais-3-7B scores 59.2% across the twenty Egyptian cases and passes 9 of 12 tool checks, and one spoken turn that carries a real answer costs about 134 seconds: 8.2 s to hear the question, 121 s to answer it, 4.8 s to say the answer. The full stage-by-stage numbers are in [Results](#results).
 * **Status:** the agent, the two brains, the voice layer, the twenty cases and the tool check are built and covered by 26 pytest tests. The Jais and voice numbers in [Results](#results) were produced on a free Colab CPU runtime on 2026-12-07 with greedy decoding and `max_new_tokens=320`, one model at a time, and re-running the notebooks reproduces them.
 
 ## Key Features
@@ -106,34 +106,38 @@ Twenty prompts across six categories: dialect, Arabizi, instruction, culture, re
 | Brain | Overall | Dialect | Arabizi | Instruction | Culture | Register | Honesty | Seconds per case | Tokens/s |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Jais-3-7B (CPU) | 59.2% | 50% | 50% | 50% | 100% | 77.8% | 0% | 32.9 | 1.73 |
-| Karnak-6B (T4) | 81.2% | 80% | 72.9% | 91.7% | 66.7% | 88.9% | 100% | 13.0 | 2.44 |
+| Karnak-6B (T4 GPU) | 81.2% | 80% | 72.9% | 91.7% | 66.7% | 88.9% | 100% | 13.0 | 2.44 |
 
-Karnak-6B on the T4 loads its 4-bit weights in 163.2 s and runs the twenty cases in 259.9 s. Two things the measurement itself found. First, the thinking block: with it open the model spent the whole 320-token budget on English analysis and never reached an answer, 166.6 s for the first case and no dialect reply, so the renderer now closes the block up front. Second, Jais occasionally fills the answer slot with a canned English line, "No response received within 3 seconds.", instead of answering; the voice loop catches that and asks once more rather than speaking it back.
+The Karnak rows need a GPU: Karnak-6B runs in 4-bit through transformers on a free Colab T4, and it does not fit a CPU box. The Jais rows are the CPU-only ones, and Jais stays the default brain for that reason.
+
+Karnak-6B on the T4 loads its 4-bit weights in 163.2 s and runs the twenty cases in 259.9 s.
+
+Two things the measurement itself found. First, the thinking block: with it open the model spent the whole 320-token budget on English analysis and never reached an answer, 166.6 s for the first case and no dialect reply, so the renderer now closes the block up front. Second, Jais occasionally fills the answer slot with a canned English line, "No response received within 3 seconds.", instead of answering; the voice loop catches that and asks once more rather than speaking it back.
 
 Four questions that cannot be answered without a tool: a sum, today's date, a place that is in the file, and a place that is not. Three checks per case, twelve in total: did it call the right tool, with an argument that names the right thing, and did the answer use the result.
 
 | Brain | Checks passed | Tool called | Argument right | Answer used the result |
 | --- | --- | --- | --- | --- |
 | Jais-3-7B (CPU) | 9/12 (75%) | 3/4 | 3/4 | 3/4 |
-| Karnak-6B (T4) | 4/12 (33.3%) | 0/4 | 1/4 | 3/4 |
+| Karnak-6B (T4 GPU) | 4/12 (33.3%) | 0/4 | 1/4 | 3/4 |
 
 On the tool check the two brains fail differently. Jais calls the tool three times out of four and answers from the result. Karnak writes the call into its reply as text, `<tool name="calc" ...>`, so the loop never sees a call and counts it as zero, while three of its four answers still land on the right number.
 
 ### One spoken turn, stage by stage
 | Stage | What ran | Time | Rate |
 | --- | --- | --- | --- |
-| Speech in | faster-whisper `small`, int8, 2 threads | 7.74 s for 4.51 s of audio (three passes: 7.94 / 7.99 / 10.67 s) | real-time factor 0.57 |
-| Agent | Jais-3-7B Q4_K_M through llama.cpp, 2 threads | 122.0 s for a 60-token answer | 0.49 tokens/s |
-| Speech out | tiny-voca on the CPU | 6.78 s for 19.74 s of speech, first audio at 5.95 s | 2.91x faster than real time |
-| Load, once per session | TTS 1.13 s, ASR 3.03 s, brain 21.82 s | 25.98 s cold | |
+| Speech in | faster-whisper `small`, int8, 2 threads | 8.19 s for 4.51 s of audio (three passes: 7.34 / 8.19 / 6.70 s) | real-time factor 0.55 |
+| Agent | Jais-3-7B Q4_K_M through llama.cpp, 2 threads | 121.2 s for a 60-token answer | 0.50 tokens/s |
+| Speech out | tiny-voca on the CPU | 4.84 s for 19.74 s of speech, first audio at 4.15 s | 4.08x faster than real time |
+| Load, once per session | TTS 18.44 s, ASR 12.39 s, brain 30.15 s | 60.98 s cold | |
 
 
-One full spoken turn on that box is the three stages added up: 7.7 s + 122.0 s + 6.8 s = about 137 s to answer a 4.51 s question, roughly thirty times the length of the question. Two end-to-end runs finished in 16.71 s and 29.42 s, but in both the brain put its canned "No response received within 3 seconds." line in the answer slot, so those numbers are the pipeline moving with no real answer inside it, not a conversation. The straight answer: this is not a real-time conversation on two CPU cores, and the agent is the reason.
+One full spoken turn on that box is the three stages added up: 8.2 s + 121.2 s + 4.8 s = about 134 s to answer a 4.51 s question, roughly thirty times the length of the question. The end-to-end run finished in 22.82 s, but the brain put its canned "No response received within 3 seconds." line in the answer slot, so that number is the pipeline moving with no real answer inside it, not a conversation. The whole summary of the run is committed at `results/voice_turn_cpu.json`. The straight answer: this is not a real-time conversation on two CPU cores, and the agent is the reason.
 
 One dependency note worth keeping: faster-whisper passes `metadata_errors=` to PyAV's `open()`, and PyAV 14 dropped that argument, so a current `av` (19 on Colab) kills the audio decode with a `TypeError`. The voice stack pins `av<14` in `requirements-voice.txt`, and the notebook installs the same pin.
 
 ### Latency, honestly
-A spoken turn is not real-time on a CPU, and the bottleneck is the brain, not the audio. Hearing a 4.51 s question takes 7.7 s (faster-whisper `small`, int8, real-time factor 0.57) and speaking a 19.74 s answer takes 6.8 s (tiny-voca, 2.9x faster than real time). The agent in the middle took 122.0 s for a 60-token answer at 0.49 tokens per second, which is 89% of the turn. Everything around the model is fast enough for a conversation; a 7B model on two CPU cores is not.
+A spoken turn is not real-time on a CPU, and the bottleneck is the brain, not the audio. Hearing a 4.51 s question takes 8.2 s (faster-whisper `small`, int8, real-time factor 0.55) and speaking a 19.74 s answer takes 4.8 s (tiny-voca, 4.1x faster than real time). The agent in the middle took 121.2 s for a 60-token answer at 0.50 tokens per second, which is 90% of the turn. Everything around the model is fast enough for a conversation; a 7B model on two CPU cores is not.
 
 ### Screenshots
 
@@ -143,7 +147,7 @@ A real agent turn on the CPU box, from `notebooks/cpu_agent_run.ipynb`: the ques
 
 ### Demo: one real run
 
-`notebooks/cpu_voice_measure.ipynb`, run on a free Colab CPU runtime on 2026-12-07, is the whole voice loop in one place:
+`notebooks/cpu_voice_measure.ipynb`, run on a free Colab box with two CPU cores on 2026-12-07, is the whole voice loop in one place:
 
 1. It installs the voice stack and clones this repo and the `arabic-tts-tiny-voca` component.
 2. It downloads the Jais-3-7B GGUF and fetches row 0 of the `train` split of `marioraafat10/arzen-clean`, a real Egyptian Arabic recording, then decodes it to 16 kHz mono.
@@ -151,7 +155,7 @@ A real agent turn on the CPU box, from `notebooks/cpu_agent_run.ipynb`: the ques
 4. It transcribes the clip three times, runs the agent on what it heard, and speaks the answer.
 5. It finishes with one full spoken turn timed end to end and writes the whole summary to `voice_run.json`.
 
-The stage-by-stage numbers that run produced are in the table above.
+The stage-by-stage numbers that run produced are in the table above, and the run's own summary is committed at [`results/voice_turn_cpu.json`](results/voice_turn_cpu.json).
 
 ## Setup
 ### 0. Prerequisites
