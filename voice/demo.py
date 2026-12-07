@@ -31,7 +31,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--asr-model", default="small", help="faster-whisper size: tiny, base, small, medium")
     parser.add_argument("--voice", default="arcs_male")
     parser.add_argument("--no-think", action="store_true", help="skip the Jais thinking block and answer straight away")
-    parser.add_argument("--tts-repo", default=os.environ.get("TINY_VOCA_REPO", "../arabic-tts-tiny-voca"))
+    parser.add_argument("--tts-repo", default=os.environ.get("TINY_VOCA_REPO", "../egyptian-tts-tiny-voca"))
     parser.add_argument("--threads", type=int, default=0)
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
