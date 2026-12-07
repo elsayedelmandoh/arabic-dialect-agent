@@ -1,0 +1,1 @@
+"""Egyptian dialect evaluation harness."""

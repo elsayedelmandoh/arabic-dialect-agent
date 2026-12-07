@@ -1,0 +1,22 @@
+[project]
+name = "egyptian-dialect-eval"
+version = "0.1.0"
+description = "Egyptian Arabic evaluation harness: 20 dialect prompts in Arabic script and Arabizi, scored across Karnak-6B, Nile-Chat-4B and Fattah-2.5B"
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.4",
+    "transformers>=4.51",
+    "accelerate>=1.0",
+    "bitsandbytes>=0.44",
+    "sentencepiece>=0.2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
