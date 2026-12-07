@@ -1,4 +1,4 @@
-# Arabic Dialect Agent
+# Egyptian Dialect Agent
 
 A voice agent that speaks Egyptian Arabic, fully local and CPU-only: speech in with faster-whisper, a Jais-3-7B agent loop with three tools, speech out through the tiny-voca TTS. Twenty Egyptian prompts scored by a deterministic rubric, a four-case tool-use check, and one measured spoken turn from a real recording.
 
@@ -189,8 +189,8 @@ Before running this project, ensure you have the following installed:
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/elsayedelmandoh/arabic-dialect-agent
-cd arabic-dialect-agent
+git clone https://github.com/elsayedelmandoh/egyptian-dialect-agent
+cd egyptian-dialect-agent
 ```
 
 ### 2. Create the Environment
