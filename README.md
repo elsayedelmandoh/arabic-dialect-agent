@@ -24,6 +24,7 @@ A voice agent that speaks Egyptian Arabic, fully local and CPU-only: speech in w
   - [2. Create the Environment](#2-create-the-environment)
   - [3. The TTS Component](#3-the-tts-component)
   - [4. Usage](#4-usage)
+* [Testing](#testing)
 * [Project Structure](#project-structure)
 * [Contributing](#contributing)
 * [License](#license)
