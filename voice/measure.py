@@ -50,6 +50,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", default="", help="write the summary JSON here")
     args = parser.parse_args(argv)
 
+    print("voice.measure starting", flush=True)
+
     from agent.brains import JaisBrain
     from agent.loop import run_turn
     from voice.asr import WhisperASR
