@@ -1,6 +1,6 @@
 """Speech out, through the tiny-voca component.
 
-The TTS lives in its own repo (elsayedelmandoh/arabic-tts-tiny-voca) and is used
+The TTS lives in its own repo (elsayedelmandoh/egyptian-tts-tiny-voca) and is used
 from there, not copied here. Point TINY_VOCA_REPO at a clone of it, or keep the
 two repos side by side.
 """
@@ -16,7 +16,7 @@ def _load_engine(repo: str):
     path = Path(repo).expanduser().resolve()
     if not (path / "tiny_voca_tts").is_dir():
         raise FileNotFoundError(
-            f"no tiny_voca_tts package in {path}. Clone elsayedelmandoh/arabic-tts-tiny-voca "
+            f"no tiny_voca_tts package in {path}. Clone elsayedelmandoh/egyptian-tts-tiny-voca "
             "next to this repo, or set TINY_VOCA_REPO."
         )
     if str(path) not in sys.path:
@@ -30,7 +30,7 @@ class TinyVocaTTS:
     """The tiny-voca Arabic TTS, as a component."""
 
     def __init__(self, repo: str | None = None, voice: str = "arcs_male", threads: int = 0):
-        engine_class = _load_engine(repo or os.environ.get("TINY_VOCA_REPO", "../arabic-tts-tiny-voca"))
+        engine_class = _load_engine(repo or os.environ.get("TINY_VOCA_REPO", "../egyptian-tts-tiny-voca"))
         self.voice = voice
         self.threads = threads or os.cpu_count() or 2
         started = time.time()
