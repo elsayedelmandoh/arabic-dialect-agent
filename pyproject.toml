@@ -8,7 +8,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-voice = ["faster-whisper>=1.0", "soundfile>=0.12", "onnxruntime>=1.17", "catt-tashkeel==1.0.2"]
+# av<14: faster-whisper passes metadata_errors= to PyAV open(), and PyAV 14
+# dropped that argument, so a newer av breaks the voice extra on install.
+voice = ["av>=11,<14", "faster-whisper>=1.0", "soundfile>=0.12", "onnxruntime>=1.17", "catt-tashkeel==1.0.2"]
 baseline = ["torch>=2.4", "transformers>=4.51", "accelerate>=1.0", "bitsandbytes>=0.44", "sentencepiece>=0.2"]
 dev = ["pytest>=8.0"]
 
