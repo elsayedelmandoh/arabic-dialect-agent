@@ -1,0 +1,6 @@
+# The voice layer. The TTS component keeps its own requirements file in its own
+# repo; these lines mirror what it needs, so one install covers the pipeline.
+faster-whisper>=1.0
+soundfile>=0.12
+onnxruntime>=1.17
+catt-tashkeel==1.0.2
