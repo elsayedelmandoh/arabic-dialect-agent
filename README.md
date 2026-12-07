@@ -106,16 +106,18 @@ Twenty prompts across six categories: dialect, Arabizi, instruction, culture, re
 | Brain | Overall | Dialect | Arabizi | Instruction | Culture | Register | Honesty | Seconds per case | Tokens/s |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Jais-3-7B (CPU) | 59.2% | 50% | 50% | 50% | 100% | 77.8% | 0% | 32.9 | 1.73 |
-| Karnak-6B (T4) | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
+| Karnak-6B (T4) | 81.2% | 80% | 72.9% | 91.7% | 66.7% | 88.9% | 100% | 13.0 | 2.44 |
 
-Two things the measurement itself found. First, the thinking block: with it open the model spent the whole 320-token budget on English analysis and never reached an answer, 166.6 s for the first case and no dialect reply, so the renderer now closes the block up front. Second, Jais occasionally fills the answer slot with a canned English line, "No response received within 3 seconds.", instead of answering; the voice loop catches that and asks once more rather than speaking it back.
+Karnak-6B on the T4 loads its 4-bit weights in 163.2 s and runs the twenty cases in 259.9 s. Two things the measurement itself found. First, the thinking block: with it open the model spent the whole 320-token budget on English analysis and never reached an answer, 166.6 s for the first case and no dialect reply, so the renderer now closes the block up front. Second, Jais occasionally fills the answer slot with a canned English line, "No response received within 3 seconds.", instead of answering; the voice loop catches that and asks once more rather than speaking it back.
 
 Four questions that cannot be answered without a tool: a sum, today's date, a place that is in the file, and a place that is not. Three checks per case, twelve in total: did it call the right tool, with an argument that names the right thing, and did the answer use the result.
 
 | Brain | Checks passed | Tool called | Argument right | Answer used the result |
 | --- | --- | --- | --- | --- |
 | Jais-3-7B (CPU) | 9/12 (75%) | 3/4 | 3/4 | 3/4 |
-| Karnak-6B (T4) | TBD | TBD | TBD | TBD |
+| Karnak-6B (T4) | 4/12 (33.3%) | 0/4 | 1/4 | 3/4 |
+
+On the tool check the two brains fail differently. Jais calls the tool three times out of four and answers from the result. Karnak writes the call into its reply as text, `<tool name="calc" ...>`, so the loop never sees a call and counts it as zero, while three of its four answers still land on the right number.
 
 ### One spoken turn, stage by stage
 | Stage | What ran | Time | Rate |
