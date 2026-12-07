@@ -266,9 +266,9 @@ A new case needs a prompt, a category, a script and checks that a correct answer
 
 ## Author
 
-developed by
+Developed by
 
-* elsayed elmandoh - nlp/llm engineer - [elsayedelmandoh.github.io](https://elsayedelmandoh.github.io/)
+* Elsayed Elmandoh - NLP/LLM Engineer - [elsayedelmandoh.github.io](https://elsayedelmandoh.github.io/)
 
 
 ## License
