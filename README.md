@@ -1,6 +1,6 @@
 # Egyptian Dialect Agent
 
-A voice agent that speaks Egyptian Arabic, fully local and CPU-only: speech in with faster-whisper, a Jais-3-7B agent loop with three tools, speech out through the tiny-voca TTS. Twenty Egyptian prompts scored by a deterministic rubric, a four-case tool-use check, and one measured spoken turn from a real recording.
+Egyptian Dialect Voice Agent: faster-whisper hears the question, a Jais-3-7B agent loop with three tools answers, and tiny-voca speaks it back, fully local and CPU-only. Twenty Egyptian prompts scored by a deterministic rubric, a four-case tool-use check, and one measured spoken turn from a real recording.
 
 ## Table of Contents
 * [Overview](#overview)
