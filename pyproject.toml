@@ -1,17 +1,15 @@
 [project]
-name = "egyptian-dialect-eval"
+name = "arabic-dialect-agent"
 version = "0.1.0"
-description = "Egyptian Arabic evaluation harness: 20 dialect prompts in Arabic script and Arabizi, scored across Karnak-6B, Nile-Chat-4B and Fattah-2.5B"
+description = "A voice agent that speaks Egyptian Arabic, local and CPU-only: faster-whisper in, Jais-3-7B or Karnak-6B with tools, tiny-voca out"
 requires-python = ">=3.10"
 dependencies = [
-    "torch>=2.4",
-    "transformers>=4.51",
-    "accelerate>=1.0",
-    "bitsandbytes>=0.44",
-    "sentencepiece>=0.2",
+    "llama-cpp-python>=0.3",
 ]
 
 [project.optional-dependencies]
+voice = ["faster-whisper>=1.0", "soundfile>=0.12", "onnxruntime>=1.17", "catt-tashkeel==1.0.2"]
+baseline = ["torch>=2.4", "transformers>=4.51", "accelerate>=1.0", "bitsandbytes>=0.44", "sentencepiece>=0.2"]
 dev = ["pytest>=8.0"]
 
 [tool.uv]
