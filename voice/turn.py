@@ -12,7 +12,7 @@ def spoken_turn(asr, brain, tts, wav_in: str | Path, wav_out: str | Path | None 
     started = time.time()
     heard = asr.transcribe(wav_in)
     agent_started = time.time()
-    turn = run_turn(brain, heard["text"])
+    turn = run_turn(brain, heard["text"], retry_canned=True)
     agent_seconds = round(time.time() - agent_started, 2)
     said = tts.speak(turn["answer"], wav_out)
     total = round(time.time() - started, 2)

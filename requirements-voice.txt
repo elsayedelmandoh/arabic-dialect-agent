@@ -1,6 +1,8 @@
-# The voice layer. The TTS component keeps its own requirements file in its own
-# repo; these lines mirror what it needs, so one install covers the pipeline.
+# The voice loop: faster-whisper in, the Jais agent in the middle, tiny-voca out.
+# av is pinned below 14: faster-whisper passes metadata_errors= to PyAV's open(),
+# and PyAV 14 dropped that argument, so newer av breaks the audio decode.
+av>=11,<14
 faster-whisper>=1.0
-soundfile>=0.12
-onnxruntime>=1.17
+soundfile
+onnxruntime
 catt-tashkeel==1.0.2

@@ -14,6 +14,21 @@ from agent.tools import call_tool
 TOOL_TAGS = re.compile(r"<tool>\s*(.*?)\s*</tool>", re.DOTALL)
 _NO_TOOLS = "ماتستخدمش أدوات تاني. رد على السؤال بالعامية من اللي عندك في سطرين."
 
+CANNED = re.compile(r"no response received|as an ai\b|i (?:cannot|can't) (?:help|assist)", re.IGNORECASE)
+_ARABIC = re.compile(r"[\u0600-\u06FF]")
+
+
+def unusable(text: str) -> bool:
+    """True when the model gave a canned English line or no Arabic at all.
+
+    Jais-3 sometimes fills the answer slot with "No response received within 3
+    seconds." instead of answering. That is not an answer, so the caller can ask again.
+    """
+    stripped = (text or "").strip()
+    if not stripped:
+        return True
+    return bool(CANNED.search(stripped)) or not _ARABIC.search(stripped)
+
 
 def parse_tool_call(text: str) -> dict | None:
     """Find a tool call in an assistant turn, with or without the <tool> tags."""
@@ -31,7 +46,9 @@ def parse_tool_call(text: str) -> dict | None:
     return {"name": str(payload["name"]), "arguments": payload.get("arguments") or {}}
 
 
-def run_turn(brain, question: str, max_steps: int = 3, max_tokens: int = 320) -> dict:
+def run_turn(
+    brain, question: str, max_steps: int = 3, max_tokens: int = 320, retry_canned: bool = False
+) -> dict:
     """Answer one Egyptian-dialect question, calling tools when the model asks."""
     messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": question}]
     tool_steps: list[dict] = []
@@ -61,6 +78,9 @@ def run_turn(brain, question: str, max_steps: int = 3, max_tokens: int = 320) ->
             # The step budget is spent and the model still wants a tool: make it answer.
             messages.append({"role": "assistant", "content": answer.strip()})
             messages.append({"role": "user", "content": _NO_TOOLS})
+            answer = generate()
+        if retry_canned and unusable(answer):
+            # The voice loop asks once more rather than speaking a canned line back.
             answer = generate()
         elapsed = time.time() - started
         return {

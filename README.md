@@ -111,7 +111,8 @@ Twenty prompts across six categories: dialect, Arabizi, instruction, culture, re
 
 | Brain | Overall | Dialect | Arabizi | Instruction | Culture | Register | Honesty | Seconds per case | Tokens/s |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-{{AGENT_TABLE}}
+| Jais-3-7B (CPU) | 59.2% | 50% | 50% | 50% | 100% | 77.8% | 0% | 32.9 | 1.73 |
+| Karnak-6B (T4) | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
 
 {{AGENT_NOTE}}
 
@@ -121,7 +122,8 @@ Four questions that cannot be answered without a tool: a sum, today's date, a pl
 
 | Brain | Checks passed | Tool called | Argument right | Answer used the result |
 | --- | --- | --- | --- | --- |
-{{TOOL_TABLE}}
+| Jais-3-7B (CPU) | 9/12 (75%) | 3/4 | 3/4 | 3/4 |
+| Karnak-6B (T4) | TBD | TBD | TBD | TBD |
 
 ### One spoken turn, stage by stage
 
