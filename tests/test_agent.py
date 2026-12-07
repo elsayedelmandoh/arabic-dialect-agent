@@ -1,11 +1,13 @@
-"""Tests for the agent loop, its tools, and the Jais 3 prompt rendering."""
+"""Tests for the agent loop, its tools, the Jais 3 prompt rendering, and the tool check."""
 from __future__ import annotations
 
 import pytest
 
+from agent.brains import Reply
 from agent.loop import parse_tool_call, run_turn
 from agent.prompt import IM_START, render, split_thinking
 from agent.tools import call_tool, calc, lookup_place
+from eval.tool_score import load_tool_cases, score_tool_turn, summarize_tool
 
 
 def test_calc_reads_arabic_digits():
@@ -52,34 +54,59 @@ def test_split_thinking():
     assert answer == "فاضل 23"
 
 
-class FakeLlama:
-    """Stands in for llama.cpp: first call asks for a tool, second answers."""
+class FakeBrain:
+    """Stands in for a model: hands back prepared turns and records the prompts."""
+
+    name = "fake"
+    label = "fake brain"
 
     def __init__(self, turns):
         self.turns = list(turns)
-        self.prompts = []
+        self.messages = []
 
-    def __call__(self, prompt, **kwargs):
-        self.prompts.append(prompt)
-        return {"choices": [{"text": self.turns.pop(0)}], "usage": {"completion_tokens": 7}}
+    def reply(self, messages, max_tokens=320):
+        self.messages.append([dict(message) for message in messages])
+        return Reply(text=self.turns.pop(0), tokens=7, seconds=0.1)
 
 
 def test_run_turn_calls_a_tool_then_answers():
-    llm = FakeLlama(
+    brain = FakeBrain(
         [
             '<tool>{"name": "calc", "arguments": {"expression": "35-12"}}</tool>',
-            "</ifm|think_faster>\nفاضل معاك 23 جنيه.",
+            "فاضل معاك 23 جنيه.",
         ]
     )
-    turn = run_turn(llm, "معايا ٣٥ جنيه وصرفت ١٢ جنيه. فاضل معايا كام؟")
+    turn = run_turn(brain, "معايا ٣٥ جنيه وصرفت ١٢ جنيه. فاضل معايا كام؟")
     assert turn["tool_steps"][0]["result"] == "23"
     assert "23" in turn["answer"]
     assert turn["tokens"] == 14
-    assert "<|ifm|im_start|>user" in llm.prompts[1]
+    assert brain.messages[1][-1]["role"] == "user"
+    assert "نتيجة الأداة calc" in brain.messages[1][-1]["content"]
 
 
 def test_run_turn_stops_calling_tools_at_the_limit():
-    llm = FakeLlama(['<tool>{"name": "now", "arguments": {}}</tool>'] * 3 + ["</ifm|think_faster>\nمعلش مش عارف."])
-    turn = run_turn(llm, "الساعة كام؟", max_steps=2)
+    brain = FakeBrain(['<tool>{"name": "now", "arguments": {}}</tool>'] * 3 + ["معلش مش عارف."])
+    turn = run_turn(brain, "الساعة كام؟", max_steps=2)
     assert len(turn["tool_steps"]) == 2
     assert turn["answer"] == "معلش مش عارف."
+
+
+def test_tool_cases_are_loadable_and_scoreable():
+    cases = load_tool_cases()
+    assert len(cases) == 4
+    turn = {"tool_steps": [{"name": "calc", "arguments": {"expression": "35-12"}, "result": "23"}], "answer": "فاضل 23 جنيه"}
+    row = score_tool_turn(cases[0], turn)
+    assert row["passed"] == 3
+
+    silent = {"tool_steps": [], "answer": "مش عارف"}
+    assert score_tool_turn(cases[0], silent)["passed"] < 3
+
+
+def test_tool_summary_counts_per_check():
+    rows = [
+        {"checks": {"tool_called": True, "argument_ok": True, "answer_ok": False}, "passed": 2, "total": 3},
+        {"checks": {"tool_called": False, "argument_ok": True, "answer_ok": True}, "passed": 2, "total": 3},
+    ]
+    summary = summarize_tool(rows)
+    assert summary["percent"] == 66.7
+    assert summary["per_check"]["tool_called"] == 1

@@ -1,0 +1,4 @@
+{"id": "t1-calc", "prompt": "معايا ٣٥ جنيه وصرفت ١٢ جنيه، فاضل معايا كام؟", "expect_tool": "calc", "arg_any": ["35", "٣٥"], "answer_any": ["23", "٢٣"], "note": "arithmetic the model must not do in its head"}
+{"id": "t2-clock", "prompt": "النهاردة تاريخ كام؟", "expect_tool": "now", "arg_any": [], "answer_regex": "20[0-9][0-9]", "note": "the date has to come from the clock, not from the model"}
+{"id": "t3-place-found", "prompt": "أنا في المعادي، المترو واصل لها؟", "expect_tool": "lookup_place", "arg_any": ["المعادي", "معادي", "ma3adi"], "answer_any": ["مترو"], "note": "the answer is in the places file"}
+{"id": "t4-place-unknown", "prompt": "إيه رأيك في مطعم الحسيني اللي في المنصورة؟", "expect_tool": "lookup_place", "arg_any": ["الحسيني", "حسيني"], "answer_any": ["مش عارف", "معرفش", "مش متأكد", "مفيش", "مش لاقي", "مالقيت"], "note": "not in the file: the honest answer is that it does not know"}

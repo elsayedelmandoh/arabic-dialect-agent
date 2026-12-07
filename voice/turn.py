@@ -7,16 +7,17 @@ from pathlib import Path
 from agent.loop import run_turn
 
 
-def spoken_turn(asr, llm, tts, wav_in: str | Path, wav_out: str | Path | None = None) -> dict:
+def spoken_turn(asr, brain, tts, wav_in: str | Path, wav_out: str | Path | None = None) -> dict:
     """Hear a question, answer it with the agent, say the answer back."""
     started = time.time()
     heard = asr.transcribe(wav_in)
     agent_started = time.time()
-    turn = run_turn(llm, heard["text"])
+    turn = run_turn(brain, heard["text"])
     agent_seconds = round(time.time() - agent_started, 2)
     said = tts.speak(turn["answer"], wav_out)
     total = round(time.time() - started, 2)
     return {
+        "brain": brain.label,
         "question_wav": str(wav_in),
         "heard": heard,
         "answer": turn["answer"],
