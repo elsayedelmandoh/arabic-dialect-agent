@@ -1,0 +1,7 @@
+# Only for the Karnak-6B baseline line (notebooks/karnak_baseline.ipynb, T4 GPU).
+# torch is already on a Colab runtime, so pip leaves it alone there.
+torch>=2.4
+transformers>=4.51
+accelerate>=1.0
+bitsandbytes>=0.44
+sentencepiece>=0.2

@@ -1,6 +1,2 @@
-# Runs on a free Colab T4 as it stands: torch is already there, so pip leaves it alone.
-torch>=2.4
-transformers>=4.51
-accelerate>=1.0
-bitsandbytes>=0.44
-sentencepiece>=0.2
+# The agent runs on llama.cpp with a quantized GGUF, so this is the whole runtime.
+llama-cpp-python>=0.3
