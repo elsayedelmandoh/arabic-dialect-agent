@@ -35,7 +35,7 @@ A voice agent that speaks Egyptian Arabic, fully local and CPU-only: speech in w
 * **Problem:** an Arabic model that answers in fluent MSA can still miss what an Egyptian actually said. Proverb, slang, an Arabizi message written in Latin letters, a question that needs a calculator or a place lookup: these are the everyday cases that decide whether a model is usable in Egypt, and they are invisible in MSA benchmarks. A voice assistant makes it harder again, because the model has to hold a dialect conversation on top of hearing and speaking it.
 * **Goal:** one small agent you can run yourself, with no API key and no cloud, that hears an Egyptian Arabic question, decides whether it needs a tool, and answers out loud in dialect.
 * **Solution:** faster-whisper `small` on the CPU turns the recording into text. An agent loop hands that text to a 7B Jais 3 model with three local tools (calculator, clock, place lookup) and lets it call one before answering. The tiny-voca TTS reads the answer back. Every stage is timed on its own, and the same twenty Egyptian cases plus a tool-use check run against two brains behind the same interface, Jais-3-7B on the CPU and Karnak-6B on a T4.
-* **Results:** On a 2 vCPU Colab box with no GPU, Jais-3-7B scores 59.2% across the twenty Egyptian cases and passes 9 of 12 tool checks, and one spoken turn that carries a real answer costs about 137 seconds: 7.7 s to hear the question, 122 s to answer it, 6.8 s to say the answer. The full stage-by-stage numbers are in [Measured Numbers](#measured-numbers).
+* **Results:** {{RESULTS_HEADLINE}} The full stage-by-stage numbers are in [Measured Numbers](#measured-numbers).
 
 ### What one turn looks like
 
@@ -49,7 +49,7 @@ The tools are the calculator, the clock and a local place file. A tool result go
 
 ### Latency, honestly
 
-A spoken turn is not real-time on a CPU, and the bottleneck is the brain, not the audio. Hearing a 4.51 s question takes 7.7 s (faster-whisper `small`, int8, real-time factor 0.57) and speaking a 19.74 s answer takes 6.8 s (tiny-voca, 2.9x faster than real time). The agent in the middle took 122.0 s for a 60-token answer at 0.49 tokens per second, which is 89% of the turn. Everything around the model is fast enough for a conversation; a 7B model on two CPU cores is not.
+{{LATENCY_LINE}}
 
 ## The Two Brains
 
@@ -60,7 +60,7 @@ The loop does not care which model answers. It needs one method, `reply(messages
 | Jais-3-7B | `IFM/Jais-3-7B-GGUF` (Q4_K_M) | 7B | CPU, llama.cpp | The default brain: a 7B model that fits a free CPU box and holds Egyptian dialect |
 | Karnak-6B | `Applied-Innovation-Center/Karnak-6B-v1.0` | 5.94B | T4 GPU, transformers, 4-bit | The Egyptian national model, kept as the documented alternative |
 
-Jais-3-7B is the documented default brain. It is the brain that runs on a CPU with no GPU at all, and it is the one measured end to end here. Karnak-6B sits behind the same interface for a T4 run: same prompts, same twenty cases, same rubric, its own notebook, and nothing in the loop changes between them.
+{{BRAIN_CHOICE}}
 
 Both brains use greedy decoding, `max_new_tokens=320` per step, and the same system prompt. Jais runs with its thinking block closed up front (`--no-think`): the renderer opens the assistant turn with Jais's thinking marker and closes it again, so the model answers instead of reasoning. Left open, even at `reasoning_effort=low` the 7B model spent all 320 tokens on English analysis and never reached an answer, which took 166 seconds for one case and returned no dialect reply. The switch is in `agent/prompt.py` and the flag is on every entry point.
 
@@ -103,7 +103,7 @@ The recording used for the spoken turn is row 0 of the `train` split of [mariora
 
 ## Measured Numbers
 
-Everything below was measured, not estimated. The agent numbers come from `notebooks/cpu_agent_run.ipynb` (Jais, CPU) and `notebooks/karnak_baseline.ipynb` (Karnak, T4), the voice numbers from `notebooks/cpu_voice_measure.ipynb`. Every run writes its own JSON next to its output.
+Everything below was measured, not estimated. The agent numbers come from `notebooks/cpu_agent_run.ipynb` (Jais, CPU) and `notebooks/karnak_baseline.ipynb` (Karnak, T4), the voice numbers from `notebooks/cpu_voice_run.ipynb`. Every run writes its own JSON next to its output.
 
 ### The twenty cases
 
@@ -111,10 +111,9 @@ Twenty prompts across six categories: dialect, Arabizi, instruction, culture, re
 
 | Brain | Overall | Dialect | Arabizi | Instruction | Culture | Register | Honesty | Seconds per case | Tokens/s |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Jais-3-7B (CPU) | 59.2% | 50% | 50% | 50% | 100% | 77.8% | 0% | 32.9 | 1.73 |
-| Karnak-6B (T4) | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
+{{AGENT_TABLE}}
 
-Two things the measurement itself found. First, the thinking block: with it open the model spent the whole 320-token budget on English analysis and never reached an answer, 166.6 s for the first case and no dialect reply, so the renderer now closes the block up front. Second, Jais occasionally fills the answer slot with a canned English line, "No response received within 3 seconds.", instead of answering; the voice loop catches that and asks once more rather than speaking it back.
+{{AGENT_NOTE}}
 
 ### Tool use
 
@@ -122,22 +121,13 @@ Four questions that cannot be answered without a tool: a sum, today's date, a pl
 
 | Brain | Checks passed | Tool called | Argument right | Answer used the result |
 | --- | --- | --- | --- | --- |
-| Jais-3-7B (CPU) | 9/12 (75%) | 3/4 | 3/4 | 3/4 |
-| Karnak-6B (T4) | TBD | TBD | TBD | TBD |
+{{TOOL_TABLE}}
 
 ### One spoken turn, stage by stage
 
-| Stage | What ran | Time | Rate |
-| --- | --- | --- | --- |
-| Speech in | faster-whisper `small`, int8, 2 threads | 7.74 s for 4.51 s of audio (three passes: 7.94 / 7.99 / 10.67 s) | real-time factor 0.57 |
-| Agent | Jais-3-7B Q4_K_M through llama.cpp, 2 threads | 122.0 s for a 60-token answer | 0.49 tokens/s |
-| Speech out | tiny-voca on the CPU | 6.78 s for 19.74 s of speech, first audio at 5.95 s | 2.91x faster than real time |
-| Load, once per session | TTS 1.13 s, ASR 3.03 s, brain 21.82 s | 25.98 s cold | |
+{{VOICE_STAGE_TABLE}}
 
-
-One full spoken turn on that box is the three stages added up: 7.7 s + 122.0 s + 6.8 s = about 137 s to answer a 4.51 s question, roughly thirty times the length of the question. Two end-to-end runs finished in 16.71 s and 29.42 s, but in both the brain put its canned "No response received within 3 seconds." line in the answer slot, so those numbers are the pipeline moving with no real answer inside it, not a conversation. The straight answer: this is not a real-time conversation on two CPU cores, and the agent is the reason.
-
-One dependency note worth keeping: faster-whisper passes `metadata_errors=` to PyAV's `open()`, and PyAV 14 dropped that argument, so a current `av` (19 on Colab) kills the audio decode with a `TypeError`. The voice stack pins `av<14` in `requirements-voice.txt`, and the notebook installs the same pin.
+{{VOICE_TURN}}
 
 ## Key Features
 * **Voice in and out, all local:** faster-whisper for speech, tiny-voca for speech, no API key, no network at inference time. The only download is the model weights.
@@ -145,7 +135,7 @@ One dependency note worth keeping: faster-whisper passes `metadata_errors=` to P
 * **Tools with a plain-text contract:** calculator, clock and a local place lookup, so the agent can do arithmetic and admit when it does not know a place instead of inventing one.
 * **Deterministic scoring:** every check is a string test over folded Arabic, and the full text of every answer is saved next to its score, so a check that looks wrong can be read and fixed.
 * **Every stage timed:** seconds per case, tokens per second, ASR real-time factor, TTS real-time factor, and the end-to-end time of one spoken turn.
-* **Tests without a model:** 26 pytest tests cover the prompt format, the tool parser, the tool scoring, the folding and the rubric, so the pipeline can be checked with nothing downloaded.
+* **Tests without a model:** 22 pytest tests cover the prompt format, the tool parser, the tool scoring, the folding and the rubric, so the pipeline can be checked with nothing downloaded.
 
 ## Setup
 
@@ -157,7 +147,7 @@ Before running this project, ensure you have the following installed:
 * `ffmpeg` on the PATH for the audio in the notebooks
 * [uv](https://docs.astral.sh/uv/) (or plain `pip`)
 
-**Requirements:** the voice pipeline and the default Jais brain run on a CPU with 2 cores and 12 GB of RAM: the GGUF is 5.59 GB and the quantized weights stay in memory. The Karnak brain needs a GPU with 8 GB or more, which is what a free Colab T4 gives you. Disk: about 6 GB for the Jais GGUF, about 6 GB for the Karnak weights, and 500 MB for the Whisper and TTS models.
+**Requirements:** the voice pipeline and the default Jais brain run on a CPU with {{CPUS}} cores and 12 GB of RAM: the GGUF is 5.59 GB and the quantized weights stay in memory. The Karnak brain needs a GPU with 8 GB or more, which is what a free Colab T4 gives you. Disk: about 6 GB for the Jais GGUF, about 6 GB for the Karnak weights, and 500 MB for the Whisper and TTS models.
 
 ### 1. Clone the Repository
 ```bash
@@ -224,7 +214,7 @@ Flags: `--brain jais|karnak` picks the model, `--model` is the GGUF path for Jai
 
 The notebooks are the recorded runs:
 * [notebooks/cpu_agent_run.ipynb](notebooks/cpu_agent_run.ipynb): the twenty cases and the tool check on a CPU box with Jais.
-* [notebooks/cpu_voice_measure.ipynb](notebooks/cpu_voice_measure.ipynb): the ASR, agent and TTS stages measured one at a time, then one full spoken turn on a real Egyptian recording.
+* [notebooks/cpu_voice_run.ipynb](notebooks/cpu_voice_run.ipynb): the ASR, agent and TTS stages measured one at a time, then one full spoken turn on a real Egyptian recording.
 * [notebooks/karnak_baseline.ipynb](notebooks/karnak_baseline.ipynb): the same two commands against Karnak-6B on a T4.
 * [notebooks/cpu_speed_check.ipynb](notebooks/cpu_speed_check.ipynb): how fast the 7B GGUF generates on a CPU box before anything else was built on it.
 
@@ -266,9 +256,9 @@ A new case needs a prompt, a category, a script and checks that a correct answer
 
 ## Author
 
-developed by
+Developed by
 
-* elsayed elmandoh - nlp/llm engineer - [elsayedelmandoh.github.io](https://elsayedelmandoh.github.io/)
+* Elsayed Elmandoh - NLP/LLM Engineer - [elsayedelmandoh.github.io](https://elsayedelmandoh.github.io/)
 
 
 ## License
